@@ -24,6 +24,16 @@ const SCREEN_META = {
     noBookMeta: "Завантаж книжку або вибери її в бібліотеці.",
     continueMeta: "{current} із {total} фрагментів",
     welcomeBonusLabel: "Що було раніше",
+    aiRecap: "AI-переказ",
+    peopleTitle: "Хто є хто",
+    storyTitle: "Події сюжету",
+    ideasTitle: "Головні ідеї",
+    keyPoints: "Ключові думки",
+    events: "Події",
+    expandAll: "Розгорнути всі",
+    collapseAll: "Згорнути всі",
+    retry: "Спробувати ще",
+    searchBook: "Пошук у книжці",
     welcomeFallback: "Тут буде коротке нагадування перед поверненням.",
     welcomeLoading: "Генерую коротке нагадування...",
     welcomeLoadError: "Не вдалося завантажити нагадування. Можна спокійно продовжувати читання.",
@@ -166,6 +176,16 @@ const SCREEN_META = {
     noBookMeta: "Загрузи книгу или выбери её в библиотеке.",
     continueMeta: "{current} из {total} фрагментов",
     welcomeBonusLabel: "Что было раньше",
+    aiRecap: "AI-пересказ",
+    peopleTitle: "Кто есть кто",
+    storyTitle: "Сюжет книги",
+    ideasTitle: "Главные идеи",
+    keyPoints: "Ключевые мысли",
+    events: "События",
+    expandAll: "Раскрыть все",
+    collapseAll: "Свернуть все",
+    retry: "Попробовать ещё",
+    searchBook: "Поиск по книге",
     welcomeFallback: "Здесь будет короткое напоминание перед возвращением.",
     welcomeLoading: "Готовлю короткое напоминание…",
     welcomeLoadError: "Не удалось загрузить напоминание. Можно продолжить чтение.",
@@ -357,7 +377,13 @@ const els = {
   quickSession: document.querySelector("#quickSession"),
   welcomePreviewCard: document.querySelector("#welcomePreviewCard"),
   welcomePreview: document.querySelector("#welcomePreview"),
-  welcomePreviewLoader: document.querySelector("#welcomePreviewLoader"),
+  readerPreview: document.querySelector("#readerPreview"),
+  readerAuthor: document.querySelector("#readerAuthor"),
+  toggleSearch: document.querySelector("#toggleSearch"),
+  readerSearch: document.querySelector("#readerSearch"),
+  recapContinue: document.querySelector("#recapContinue"),
+  recapScroll: document.querySelector(".recap-scroll"),
+  recapBook: document.querySelector("#recapBook"),
   recentBooks: document.querySelector("#recentBooks"),
   bookFile: document.querySelector("#bookFile"),
   bookTitle: document.querySelector("#bookTitle"),
@@ -483,6 +509,8 @@ function applyTranslations() {
   });
   els.bookTitle.placeholder = t("titlePlaceholder");
   els.readerSearchInput.placeholder = t("searchPlaceholder");
+  els.readerSearchInput.setAttribute("aria-label", t("searchBook"));
+  els.toggleSearch.setAttribute("aria-label", t("searchBook"));
   els.refreshBooks.title = t("refresh");
   els.refreshBooks.setAttribute("aria-label", t("refresh"));
   els.tapPreviousChunk.setAttribute("aria-label", t("previousChunk"));
@@ -533,7 +561,7 @@ function setupTelegram() {
   syncViewportHeight();
   syncSafeArea();
   applyTelegramTheme();
-  setupZoomGuard();
+  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyTelegramTheme);
 
   if (!tg) return;
 
@@ -583,31 +611,6 @@ function syncFullscreenState() {
   syncSafeArea();
 }
 
-function setupZoomGuard() {
-  const prevent = (event) => event.preventDefault();
-  document.addEventListener("gesturestart", prevent, { passive: false });
-  document.addEventListener("gesturechange", prevent, { passive: false });
-  document.addEventListener("gestureend", prevent, { passive: false });
-  document.addEventListener(
-    "touchmove",
-    (event) => {
-      if (event.touches.length > 1) event.preventDefault();
-    },
-    { passive: false },
-  );
-
-  let lastTouchEnd = 0;
-  document.addEventListener(
-    "touchend",
-    (event) => {
-      const now = Date.now();
-      if (now - lastTouchEnd <= 300) event.preventDefault();
-      lastTouchEnd = now;
-    },
-    { passive: false },
-  );
-}
-
 function syncViewportHeight() {
   const height = tg?.viewportStableHeight || tg?.viewportHeight || window.innerHeight;
   document.documentElement.style.setProperty("--app-height", `${height}px`);
@@ -630,15 +633,15 @@ function syncSafeArea() {
 }
 
 function applyTelegramTheme() {
-  if (!tg?.themeParams) return;
-  const params = tg.themeParams;
+  const systemTheme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  document.documentElement.dataset.theme = tg?.colorScheme || systemTheme;
+  const params = tg?.themeParams || {};
   const map = {
     bg_color: "--bg",
     secondary_bg_color: "--surface",
     section_bg_color: "--paper",
     text_color: "--text",
     hint_color: "--muted",
-    button_color: "--accent",
   };
   for (const [telegramKey, cssVar] of Object.entries(map)) {
     if (params[telegramKey]) {
@@ -652,6 +655,7 @@ function navigate(screen) {
     setFocusMode(false);
   }
   state.screen = screen;
+  els.topEyebrow.hidden = screen === "reader";
   const meta = SCREEN_META[screen];
   els.screenTitle.textContent = t(meta.titleKey);
   els.topEyebrow.textContent = t(meta.eyebrow);
@@ -713,7 +717,8 @@ async function loadWelcomeBonus(bookId) {
     const bonus = await api(`/books/${bookId}/welcome-bonus?type=${state.welcomeBonusType}`);
     if (request !== bonusRequest) return;
     state.welcomeBonusPayload = normalizeWelcomePayload(bonus);
-    state.welcomeBonus = formatWelcomeBonus(bonus);
+    const payload = state.welcomeBonusPayload;
+    state.welcomeBonus = payload.recap || payload.main_idea || bonus.text || t("welcomeBonusLabel");
   } catch (error) {
     if (request !== bonusRequest) return;
     state.welcomeBonusPayload = null;
@@ -1512,14 +1517,10 @@ function setLoadingVisible(visible) {
 }
 
 async function changeDepth(bonusType) {
-  state.welcomeBonusType = bonusType || "quick";
-  els.depthButtons.forEach((button) => {
-    button.classList.toggle("active", button.dataset.bonusType === state.welcomeBonusType);
-  });
-  if (state.activeBook) {
-    await loadWelcomeBonus(state.activeBook.id);
-    renderWelcome();
-  }
+  if (!state.activeBook) return;
+  if (bonusType === state.welcomeBonusType && (state.welcomeBonusLoading || state.welcomeBonusPayload)) return;
+  state.welcomeBonusType = bonusType;
+  await loadWelcomeBonus(state.activeBook.id);
 }
 
 function renderAll() {
@@ -1544,54 +1545,110 @@ function renderHome() {
 }
 
 function renderWelcome() {
-  const hasBonus = Boolean(state.welcomeBonus);
-  els.welcomePreviewCard.classList.toggle("hidden", !hasBonus);
-  if (!hasBonus) {
-    els.welcomeBonus.classList.add("hidden");
+  for (const card of [els.welcomePreviewCard, els.toggleWelcomeBonus]) {
+    card.classList.toggle("hidden", !state.welcomeBonus);
+    card.setAttribute("aria-busy", String(state.welcomeBonusLoading));
   }
-  els.toggleWelcomeBonus.disabled = !hasBonus;
-  els.welcomePreviewCard.classList.toggle("is-loading", state.welcomeBonusLoading);
-  els.welcomePreviewCard.setAttribute("aria-busy", String(state.welcomeBonusLoading));
-  els.welcomePreviewLoader?.classList.toggle("hidden", !state.welcomeBonusLoading);
-  els.welcomePreview.classList.toggle("hidden", state.welcomeBonusLoading);
-  els.welcomeBonus.classList.toggle("is-loading", state.welcomeBonusLoading);
-  els.welcomeBonus.setAttribute("aria-busy", String(state.welcomeBonusLoading));
-  els.welcomeBonusLoader?.classList.toggle("hidden", !state.welcomeBonusLoading);
-  els.welcomeBonusText.classList.toggle("hidden", state.welcomeBonusLoading);
-  if (hasBonus) {
-    if (!state.welcomeBonusLoading) els.welcomePreview.textContent = state.welcomeBonus;
-    if (!state.welcomeBonusLoading) els.welcomeBonusText.textContent = state.welcomeBonus;
-  }
+  els.welcomePreview.textContent = state.welcomeBonus;
+  els.readerPreview.textContent = state.welcomeBonus;
+  if (els.welcomeBonus.open) renderRecapSheet();
 }
 
-function formatWelcomeBonus(bonus) {
-  const payload = normalizeWelcomePayload(bonus);
-  const title = payload.title || "";
-  const body = payload.recap || payload.main_idea || bonus?.text || "";
-  const lines = [];
-  if (title) lines.push(title);
-  if (body) lines.push(body);
-  if (Array.isArray(payload.key_points) && payload.key_points.length) {
-    lines.push(payload.key_points.slice(0, 3).map((point) => `• ${point}`).join("\n"));
+function openRecap() {
+  if (!state.activeBook || !state.welcomeBonus) return;
+  els.welcomeBonus.showModal();
+  renderRecapSheet();
+}
+
+function recapNode(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function characterList(characters) {
+  const section = recapNode("section", "recap-people");
+  const header = recapNode("div", "recap-group");
+  const toggle = recapNode("button", "recap-expand");
+  const names = characters.filter(Boolean);
+  header.append(recapNode("h3", "", `${t("bonusCharacters")} · ${names.length}`), toggle);
+  section.append(header);
+
+  const rows = names.map((entry) => {
+    const name = typeof entry === "string" ? entry : entry.name || t("unknownCharacter");
+    const words = String(name).match(/[\p{L}\p{N}]+/gu) || [];
+    const initials = words.filter((word) => !/^(и|і|та)$/iu.test(word))
+      .slice(0, 2).map((word) => word[0]).join("");
+    const badge = recapNode("span", "monogram", initials?.toUpperCase() || "·");
+    badge.setAttribute("aria-hidden", "true");
+    const info = [...new Set([entry.description, entry.current_context || entry.context].filter(Boolean))];
+    const row = recapNode(info.length ? "details" : "div", "recap-person");
+    const summary = recapNode(info.length ? "summary" : "div", "person-name");
+    const copy = recapNode("span", "person-copy");
+    copy.append(recapNode("strong", "", name));
+    if (info.length) copy.append(recapNode("span", "person-blurb", info[0]));
+    summary.append(badge, copy);
+    row.append(summary);
+    for (const text of info) row.append(recapNode("p", "", text));
+    section.append(row);
+    return row;
+  }).filter((row) => row.tagName === "DETAILS");
+
+  function updateToggle() {
+    toggle.textContent = t(rows.every((row) => row.open) ? "collapseAll" : "expandAll");
   }
-  if (Array.isArray(payload.events) && payload.events.length) {
-    lines.push(payload.events.slice(0, 3).map((event) => `• ${event}`).join("\n"));
+  toggle.hidden = rows.length < 2;
+  toggle.addEventListener("click", () => {
+    const expand = rows.some((row) => !row.open);
+    for (const row of rows) row.open = expand;
+  });
+  for (const row of rows) row.addEventListener("toggle", updateToggle);
+  updateToggle();
+  return section;
+}
+
+function renderRecapSheet() {
+  const payload = state.welcomeBonusPayload;
+  const body = els.welcomeBonusText;
+  const loading = state.welcomeBonusLoading;
+  els.recapBook.textContent = formatBookTitle(state.activeBook.title);
+  for (const button of els.depthButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.bonusType === state.welcomeBonusType));
+  }
+  els.welcomeBonus.scrollTop = 0;
+  els.recapScroll.scrollTop = 0;
+  els.welcomeBonusLoader.classList.toggle("hidden", !loading);
+  body.replaceChildren();
+  if (loading) return;
+
+  // Model-generated titles may use a different language, including in cached responses.
+  const titles = {
+    quick: "welcomeBonusLabel",
+    fiction: "storyTitle",
+    nonfiction: "ideasTitle",
+    characters: "peopleTitle",
+  };
+  const title = payload?.type === "fallback" || !payload ? "welcomeBonusLabel" : titles[state.welcomeBonusType];
+  body.append(recapNode("h2", "recap-title", t(title)));
+  if (state.welcomeBonus) body.append(recapNode("p", "recap-lead", state.welcomeBonus));
+  if (!payload) {
+    const retry = recapNode("button", "secondary-button", t("retry"));
+    retry.addEventListener("click", () => loadWelcomeBonus(state.activeBook.id));
+    body.append(retry);
+    return;
+  }
+  for (const [items, label] of [[payload.key_points, "keyPoints"], [payload.events, "events"]]) {
+    if (!Array.isArray(items) || !items.length) continue;
+    const list = recapNode("ul", "recap-list");
+    for (const item of items) list.append(recapNode("li", "", item));
+    body.append(recapNode("h3", "recap-group", t(label)), list);
   }
   if (Array.isArray(payload.characters) && payload.characters.length) {
-    lines.push(
-      payload.characters
-        .slice(0, 4)
-        .map((character) => {
-          const name = character.name || t("unknownCharacter");
-          const context = character.context || character.current_context || character.description || "";
-          return context ? `• ${name}: ${context}` : `• ${name}`;
-        })
-        .join("\n")
-    );
+    body.append(characterList(payload.characters));
   }
-  if (payload.previous_text_preview) lines.push(payload.previous_text_preview);
-  if (payload.continue_hint) lines.push(payload.continue_hint);
-  return lines.join("\n\n").trim();
+  if (payload.previous_text_preview) body.append(recapNode("blockquote", "recap-excerpt", payload.previous_text_preview));
+  if (payload.continue_hint) body.append(recapNode("p", "recap-hint", payload.continue_hint));
 }
 
 function normalizeWelcomePayload(bonus) {
@@ -1767,6 +1824,8 @@ function isRenderableCoverUrl(value) {
 
 function renderReader() {
   const book = state.activeBook;
+  els.readerAuthor.textContent = book?.author || "";
+  els.toggleSearch.disabled = !book;
   els.bookMeta.textContent = book ? formatBookTitle(book.title) : t("chooseBook");
   els.progressMeta.textContent = state.totalChunks ? `${state.currentChunkIndex + 1} / ${state.totalChunks}` : "0 / 0";
   if (!shouldUseVisualReaderPages() || !state.readerPages.length) {
@@ -2044,11 +2103,25 @@ function bindEvents() {
   els.readerThemeToggle.addEventListener("click", () => cycleReaderTheme());
   els.readerModeToggle.addEventListener("click", () => toggleReaderMode().catch((error) => showNotice(error.message)));
   els.readerZonesToggle.addEventListener("click", () => toggleReaderZones());
-  els.toggleWelcomeBonus.addEventListener("click", () => {
-    if (state.welcomeBonus) els.welcomeBonus.classList.toggle("hidden");
+  els.toggleSearch.addEventListener("click", () => {
+    const hidden = els.readerSearch.classList.toggle("hidden");
+    els.toggleSearch.setAttribute("aria-expanded", String(!hidden));
+    if (!hidden) els.readerSearchInput.focus();
   });
-  els.closeWelcomeBonus.addEventListener("click", () => {
-    els.welcomeBonus.classList.add("hidden");
+  els.toggleWelcomeBonus.addEventListener("click", openRecap);
+  els.welcomePreviewCard.addEventListener("click", openRecap);
+  els.closeWelcomeBonus.addEventListener("click", () => els.welcomeBonus.close());
+  els.welcomeBonus.addEventListener("click", (event) => {
+    if (event.target !== els.welcomeBonus) return;
+    const bounds = els.welcomeBonus.getBoundingClientRect();
+    if (event.clientY < bounds.top || event.clientX < bounds.left || event.clientX > bounds.right) {
+      els.welcomeBonus.close();
+    }
+  });
+  els.recapContinue.addEventListener("click", () => {
+    els.welcomeBonus.close();
+    if (state.screen === "home") els.continueReading.click();
+    else openClassicReadMode();
   });
   els.editBookForm.addEventListener("submit", (event) => saveBookEdit(event).catch((error) => showNotice(error.message)));
   els.closeEditBook.addEventListener("click", closeEditBook);
@@ -2149,7 +2222,7 @@ function setFocusMode(enabled) {
   els.exitFocusMode.classList.toggle("hidden", !enabled);
   if (enabled) {
     navigate("reader");
-    els.welcomeBonus.classList.add("hidden");
+    if (els.welcomeBonus.open) els.welcomeBonus.close();
     applyReaderSettings();
     syncViewportHeight();
     syncSafeArea();
