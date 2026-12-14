@@ -141,17 +141,20 @@ def rechunk_book(db: Session, user: User, book_id: int) -> dict[str, int]:
 
 
 def list_user_books(db: Session, user: User) -> list[Book]:
-    if is_uncat(user):
-        return list(db.scalars(select(Book).order_by(Book.uploaded_at.desc())))
-
-    own_books = list(db.scalars(select(Book).where(Book.user_id == user.id).order_by(Book.uploaded_at.desc())))
-    own_ids = {book.id for book in own_books}
-    public_books = [
-        book
-        for book in db.scalars(select(Book).where(Book.user_id != user.id).order_by(Book.uploaded_at.desc()))
-        if book.id not in own_ids and is_public_book(book)
-    ]
-    return sorted([*own_books, *public_books], key=lambda book: book.uploaded_at, reverse=True)
+    # A shared book can have different reading histories for each reader.
+    query = (
+        select(Book)
+        .outerjoin(
+            ReadingProgress,
+            (ReadingProgress.book_id == Book.id) & (ReadingProgress.user_id == user.id),
+        )
+        .order_by(
+            ReadingProgress.last_opened_at.desc().nulls_last(),
+            Book.uploaded_at.desc(),
+            Book.id.desc(),
+        )
+    )
+    return [book for book in db.scalars(query) if can_user_read_book(user, book)]
 
 
 def get_user_book(db: Session, user: User, book_id: int) -> Book:

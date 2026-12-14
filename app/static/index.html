@@ -9,7 +9,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>ТГ Шевченко</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="/styles.css?v=recap-9" />
+    <link rel="stylesheet" href="/styles.css?v=shelf-10" />
   </head>
   <body>
     <div id="appLoading" class="app-loading" aria-live="polite">
@@ -37,18 +37,18 @@
 
 
         <section class="screen active" data-screen="home">
-          <div class="hero-card">
-            <p id="homeGreeting" class="soft-label">Ласкаво просимо</p>
-            <h2 data-i18n="homeHeroTitle">Повернімося до книжки без ривка</h2>
-            <p data-i18n="homeHeroBody">Один маленький фрагмент вже рахується доброю сесією.</p>
-          </div>
-
           <article class="continue-card">
-            <div>
-              <p class="soft-label" data-i18n="continueLabel">Продовжити читання</p>
-              <h3 id="continueTitle">Книжку ще не вибрано</h3>
-              <p id="continueMeta">Завантаж книжку або вибери її в бібліотеці.</p>
+            <div class="current-book">
+              <div id="currentCover"></div>
+              <div class="current-copy">
+                <p class="soft-label" data-i18n="continueLabel">Продовжити читання</p>
+                <h2 id="continueTitle"></h2>
+                <p id="currentAuthor"></p>
+                <div class="progress-track"><span id="currentProgress"></span></div>
+                <p id="continueMeta"></p>
+              </div>
             </div>
+            <button class="primary-button hidden" id="firstBook" data-go-screen="library" data-i18n="addBook">Додати книжку</button>
             <div class="action-row">
               <button id="continueReading" class="primary-button" data-i18n="continueButton">Читати</button>
               <button id="quickSession" class="secondary-button" data-i18n="quickSessionButton">3 хвилини</button>
@@ -60,7 +60,7 @@
             <span id="welcomePreview" class="recap-preview"></span>
           </button>
 
-          <section class="section-block">
+          <section class="shelf">
             <div class="section-heading">
               <h2 data-i18n="recentBooks">Нещодавні книжки</h2>
               <button class="link-button" data-go-screen="library" data-i18n="allBooks">Усі</button>
@@ -70,7 +70,11 @@
         </section>
 
         <section class="screen" data-screen="library">
-          <section class="upload-card">
+          <div class="library-tools">
+            <input class="text-input" id="librarySearch" type="search" enterkeyhint="search" />
+            <button id="addToggle" class="primary-button" aria-controls="importPanel" aria-expanded="false">+</button>
+          </div>
+          <section class="upload-card hidden" id="importPanel">
             <div>
               <p class="soft-label" data-i18n="importLabel">Імпорт</p>
               <h2 data-i18n="addBook">Додати книжку</h2>
@@ -94,9 +98,9 @@
             <button id="uploadBook" class="primary-button" data-i18n="uploadButton">Завантажити</button>
           </section>
 
-          <section class="section-block">
+          <section class="shelf">
             <div class="section-heading">
-              <h2 data-i18n="libraryTitle">Бібліотека</h2>
+              <h2 data-i18n="allTitles">Усі книжки</h2>
               <span id="bookCount" class="count-pill">0</span>
             </div>
             <div id="booksList" class="book-list"></div>
@@ -341,6 +345,6 @@
       <div class="streak-emoji-burst" aria-hidden="true"><span>🔥</span><span>✨</span><span>📖</span><span>🌟</span></div>
       <strong id="streakToastText">День зараховано</strong>
     </div>
-    <script src="/app.js?v=recap-9"></script>
+    <script src="/app.js?v=shelf-10"></script>
   </body>
 </html>

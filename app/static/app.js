@@ -9,6 +9,10 @@ const SCREEN_META = {
 };const I18N = {
   uk: {
     screenHome: "Додому",
+    allTitles: "Усі книжки",
+    librarySearch: "Назва або автор",
+    noMatches: "Книжок не знайдено",
+    bookLength: "{count} фрагм.",
     screenLibrary: "Бібліотека",
     screenReader: "Читання",
     screenProgress: "Прогрес",
@@ -38,7 +42,7 @@ const SCREEN_META = {
     welcomeLoading: "Генерую коротке нагадування...",
     welcomeLoadError: "Не вдалося завантажити нагадування. Можна спокійно продовжувати читання.",
     unknownCharacter: "Персонаж",
-    recentBooks: "Нещодавні книжки",
+    recentBooks: "На полиці",
     allBooks: "Усі",
     importLabel: "Імпорт",
     addBook: "Додати книжку",
@@ -161,6 +165,10 @@ const SCREEN_META = {
   },
   ru: {
     screenHome: "Домой",
+    allTitles: "Все книги",
+    librarySearch: "Название или автор",
+    noMatches: "Книг не найдено",
+    bookLength: "{count} фрагм.",
     screenLibrary: "Библиотека",
     screenReader: "Чтение",
     screenProgress: "Прогресс",
@@ -190,7 +198,7 @@ const SCREEN_META = {
     welcomeLoading: "Готовлю короткое напоминание…",
     welcomeLoadError: "Не удалось загрузить напоминание. Можно продолжить чтение.",
     unknownCharacter: "Персонаж",
-    recentBooks: "Недавние книги",
+    recentBooks: "На полке",
     allBooks: "Все",
     importLabel: "Импорт",
     addBook: "Добавить книгу",
@@ -370,7 +378,9 @@ const els = {
   screenTitle: document.querySelector("#screenTitle"),
   topEyebrow: document.querySelector("#topEyebrow"),
   refreshBooks: document.querySelector("#refreshBooks"),
-  homeGreeting: document.querySelector("#homeGreeting"),
+  librarySearch: document.querySelector("#librarySearch"),
+  addToggle: document.querySelector("#addToggle"),
+  importPanel: document.querySelector("#importPanel"),
   continueTitle: document.querySelector("#continueTitle"),
   continueMeta: document.querySelector("#continueMeta"),
   continueReading: document.querySelector("#continueReading"),
@@ -523,9 +533,14 @@ function applyTranslations() {
   document.querySelector(".depth-control")?.setAttribute("aria-label", t("recapDepth"));
   els.closeWelcomeBonus.setAttribute("aria-label", t("closeRecap"));
   document.querySelector(".bottom-nav")?.setAttribute("aria-label", t("mainNav"));
-  els.homeGreeting.textContent = state.displayName ? t("greeting", { name: state.displayName }) : t("welcomeDefault");
+  els.librarySearch.placeholder = t("librarySearch");
+  els.librarySearch.setAttribute("aria-label", t("librarySearch"));
+  els.addToggle.setAttribute("aria-label", t("addBook"));
+  els.addToggle.title = t("addBook");
   const meta = SCREEN_META[state.screen];
-  els.screenTitle.textContent = t(meta.titleKey);
+  els.screenTitle.textContent = state.screen === "home" && state.displayName
+    ? t("greeting", { name: state.displayName.split(" ")[0] })
+    : t(meta.titleKey);
   renderAll();
   applyReaderSettings();
 }
@@ -582,7 +597,6 @@ function setupTelegram() {
   if (user) {
     const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || `ID ${user.id}`;
     state.displayName = name;
-    if (els.homeGreeting) els.homeGreeting.textContent = t("greeting", { name });
     if (els.telegramUserInfo) els.telegramUserInfo.textContent = name;
   }
 }
@@ -655,9 +669,13 @@ function navigate(screen) {
     setFocusMode(false);
   }
   state.screen = screen;
-  els.topEyebrow.hidden = screen === "reader";
+  if (screen === "home") renderHome();
+  if (screen === "library") renderLibrary();
+  els.topEyebrow.hidden = screen === "reader" || screen === "library";
   const meta = SCREEN_META[screen];
-  els.screenTitle.textContent = t(meta.titleKey);
+  els.screenTitle.textContent = state.screen === "home" && state.displayName
+    ? t("greeting", { name: state.displayName.split(" ")[0] })
+    : t(meta.titleKey);
   els.topEyebrow.textContent = t(meta.eyebrow);
 
   els.screens.forEach((item) => {
@@ -696,6 +714,7 @@ async function openBook(bookId, options = { switchToReader: true }) {
     console.warn("Welcome Bonus failed", error);
   });
   await readChunk(bookId, state.currentChunkIndex, { trackActivity: Boolean(options.switchToReader) });
+  state.books = [book, ...state.books.filter((entry) => entry.id !== bookId)];
   renderAll();
 
   if (options.switchToReader) {
@@ -800,6 +819,8 @@ async function uploadBook() {
     els.bookFile.value = "";
     els.bookTitle.value = "";
     showUploadedBook(book);
+    els.librarySearch.value = "";
+    toggleImport(false);
     state.chunkCache.clear();
     await loadBooks();
     await openBook(book.id, { switchToReader: true });
@@ -1537,11 +1558,18 @@ function renderHome() {
   els.continueMeta.textContent = book
     ? t("continueMeta", { current: state.currentChunkIndex + 1, total: state.totalChunks || book.total_chunks })
     : t("noBookMeta");
+  document.querySelector("#currentCover").replaceChildren(...(book ? [makeCover(book)] : []));
+  document.querySelector("#currentAuthor").textContent = book?.author || "";
+  document.querySelector("#currentProgress").style.width = Math.min(100, 100 * (state.currentChunkIndex + 1) / Math.max(1, state.totalChunks)) + "%";
+  document.querySelector(".continue-card").classList.toggle("empty", !book);
+  document.querySelector("#firstBook").classList.toggle("hidden", Boolean(book));
   els.continueReading.disabled = !book;
   els.quickSession.disabled = !book;
 
   renderWelcome();
-  renderBookCollection(els.recentBooks, state.books.slice(0, 6), true);
+  const others = state.books.filter((entry) => entry.id !== book?.id).slice(0, 8);
+  els.recentBooks.closest(".shelf").hidden = !others.length;
+  renderBookCollection(els.recentBooks, others, true);
 }
 
 function renderWelcome() {
@@ -1685,8 +1713,40 @@ function parseJsonLikeText(text) {
 }
 
 function renderLibrary() {
-  els.bookCount.textContent = String(state.books.length);
-  renderBookCollection(els.booksList, state.books, false);
+  const query = els.librarySearch.value.trim().toLowerCase();
+  const books = state.books.filter((book) => `${book.title} ${book.author || ""}`.toLowerCase().includes(query));
+  els.bookCount.textContent = String(books.length);
+  renderBookCollection(els.booksList, books, false);
+}
+
+function toggleImport(open) {
+  els.importPanel.classList.toggle("hidden", !open);
+  els.addToggle.setAttribute("aria-expanded", String(open));
+  els.addToggle.textContent = open ? "×" : "+";
+}
+
+function makeCover(book) {
+  const cover = document.createElement("span");
+  cover.className = "book-cover";
+  if (isRenderableCoverUrl(book.cover_image_data_url)) {
+    const image = document.createElement("img");
+    image.alt = "";
+    image.addEventListener("error", () => {
+      image.remove();
+      cover.textContent = getBookCoverFallback(book);
+    });
+    try {
+      image.src = book.cover_image_data_url;
+    } catch (error) {
+      cover.textContent = getBookCoverFallback(book);
+    }
+    cover.append(image);
+  } else {
+    cover.textContent = getBookCoverFallback(book);
+  }
+  cover.dataset.tone = book.id % 5;
+  cover.setAttribute("aria-hidden", "true");
+  return cover;
 }
 
 function renderBookCollection(container, books, compact) {
@@ -1694,7 +1754,7 @@ function renderBookCollection(container, books, compact) {
   if (!books.length) {
     const empty = document.createElement("div");
     empty.className = "activity-item";
-    empty.textContent = t("emptyLibrary");
+    empty.textContent = t(state.books.length ? "noMatches" : "emptyLibrary");
     container.append(empty);
     return;
   }
@@ -1702,25 +1762,7 @@ function renderBookCollection(container, books, compact) {
   books.forEach((book) => {
     const item = document.createElement(compact ? "button" : "article");
     item.className = `book-card ${state.activeBook?.id === book.id ? "active" : ""}`;
-    const cover = document.createElement("span");
-    cover.className = "book-cover";
-    if (isRenderableCoverUrl(book.cover_image_data_url)) {
-      const image = document.createElement("img");
-      image.alt = "";
-      image.addEventListener("error", () => {
-        image.remove();
-        cover.textContent = getBookCoverFallback(book);
-      });
-      try {
-        image.src = book.cover_image_data_url;
-      } catch (error) {
-        cover.textContent = getBookCoverFallback(book);
-      }
-      cover.append(image);
-    } else {
-      cover.textContent = getBookCoverFallback(book);
-    }
-
+    const cover = makeCover(book);
     const copy = document.createElement("span");
     copy.className = "book-copy";
     const title = document.createElement("span");
@@ -1728,7 +1770,7 @@ function renderBookCollection(container, books, compact) {
     title.textContent = formatBookTitle(book.title);
     const subtitle = document.createElement("span");
     subtitle.className = "book-subtitle";
-    subtitle.textContent = compact ? getCompactBookMeta(book) : getLibraryBookMeta(book);
+    subtitle.textContent = book.author || t("authorUnknown");
     copy.append(title, subtitle);
     if (compact) {
       item.append(cover, copy);
@@ -1737,12 +1779,17 @@ function renderBookCollection(container, books, compact) {
       const openButton = document.createElement("button");
       openButton.className = "book-card-main";
       openButton.type = "button";
+      const current = book.id === state.activeBook?.id;
+      const meta = current
+        ? t("continueMeta", { current: state.currentChunkIndex + 1, total: state.totalChunks })
+        : t("bookLength", { count: book.total_chunks });
+      copy.append(recapNode("span", "book-detail", meta));
       openButton.append(cover, copy);
       openButton.addEventListener("click", () => openBook(book.id, { switchToReader: true }).catch((error) => showNotice(error.message)));
       const editButton = document.createElement("button");
       editButton.className = "book-edit-button";
       editButton.type = "button";
-      editButton.textContent = "✎";
+      editButton.innerHTML = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-1L20 7a2.83 2.83 0 0 0-4-4L4 15Z"/></svg>';
       editButton.title = t("editBook");
       editButton.setAttribute("aria-label", t("editBook"));
       editButton.addEventListener("click", () => openEditBook(book));
@@ -1939,21 +1986,6 @@ function renderSettings() {
   els.telegramUserInfo.textContent = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || `ID ${user.id}`;
 }
 
-function getCompactBookMeta(book) {
-  return t("compactBookMeta", { author: book.author || t("authorUnknown"), chunks: book.total_chunks });
-}
-
-function getLibraryBookMeta(book) {
-  if (state.activeBook?.id === book.id && state.totalChunks) {
-    return t("libraryCurrentMeta", {
-      author: book.author || t("authorUnknown"),
-      current: state.currentChunkIndex + 1,
-      total: state.totalChunks,
-    });
-  }
-  return t("libraryBookMeta", { author: book.author || t("authorUnknown"), words: book.total_words });
-}
-
 function formatBookTitle(title) {
   let value = String(title || t("unnamedBook")).trim();
   value = value.replace(/\.(txt|epub|fb2|zip|docx?|rtf)$/gi, "");
@@ -2055,6 +2087,9 @@ async function saveLanguage(language) {
 }
 
 function bindEvents() {
+  els.librarySearch.addEventListener("input", renderLibrary);
+  els.addToggle.addEventListener("click", () => toggleImport(els.importPanel.classList.contains("hidden")));
+  document.querySelector("#firstBook").addEventListener("click", () => toggleImport(true));
   languageSelect.addEventListener("change", () => saveLanguage(languageSelect.value));
   els.refreshBooks.addEventListener("click", () => loadBooks().catch((error) => showNotice(error.message)));
   els.uploadBook.addEventListener("click", () => uploadBook().catch((error) => showNotice(error.message)));
