@@ -228,7 +228,12 @@ def find_book_note(db: Session, user: User, book_id: int, marker: str) -> dict[s
     if not re.fullmatch(r"\d{1,4}", clean_marker):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Note marker must be a number")
 
-    chunks = list(db.scalars(select(BookChunk).where(BookChunk.book_id == book.id).order_by(BookChunk.chunk_index)))
+    candidates = (
+        select(BookChunk)
+        .where(BookChunk.book_id == book.id, BookChunk.text.contains(clean_marker))
+        .order_by(BookChunk.chunk_index)
+    )
+    chunks = list(db.scalars(candidates))
     marker_pattern = re.escape(clean_marker)
     definition_re = re.compile(
         rf"(?:^|\n\s*\n)\s*(?:\[{marker_pattern}\]|{marker_pattern}[.)])\s+"
@@ -243,6 +248,21 @@ def find_book_note(db: Session, user: User, book_id: int, marker: str) -> dict[s
         note_text = normalize_note_text(match.group(1))
         if note_text:
             return {"marker": clean_marker, "text": note_text, "found": True, "chunk_index": chunk.chunk_index}
+
+    # FB2 endnotes can have a bare numeric title, sometimes duplicated
+    # in a separate chunk. Prefer the last complete entry after the link.
+    if book.source_type == "fb2":
+        reference = f"[{clean_marker}]"
+        first_link = next((c for c in chunks if reference in c.text), None)
+        if first_link:
+            for chunk in reversed(chunks):
+                if chunk.chunk_index <= first_link.chunk_index:
+                    break
+                title, _, body = chunk.text.partition("\n\n")
+                if title.strip() != clean_marker or not body.strip():
+                    continue
+                note_text = normalize_note_text(body)
+                return {"marker": clean_marker, "text": note_text, "found": True, "chunk_index": chunk.chunk_index}
 
     return {
         "marker": clean_marker,
