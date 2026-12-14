@@ -9,7 +9,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>ТГ Шевченко</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="/styles.css?v=product-7" />
+    <link rel="stylesheet" href="/styles.css?v=product-8" />
   </head>
   <body>
     <div id="appLoading" class="app-loading" aria-live="polite">
@@ -229,9 +229,12 @@
             <article class="setting-row">
               <div>
                 <p class="soft-label" data-i18n="languageLabel">Мова</p>
-                <h3 data-i18n="languageTitle">Мова інтерфейсу</h3>
+                <h3 id="languageTitle" data-i18n="languageTitle">Мова інтерфейсу</h3>
               </div>
-              <span class="count-pill">Українська</span>
+              <select id="languageSelect" aria-labelledby="languageTitle" disabled>
+                <option lang="uk" value="uk">Українська</option>
+                <option lang="ru" value="ru">Русский</option>
+              </select>
             </article>
             <article class="setting-row">
               <div>
@@ -252,14 +255,14 @@
                 <p class="soft-label" data-i18n="chunkSizeLabel">Розмір фрагмента</p>
                 <h3 data-i18n="oneParagraph">Один абзац</h3>
               </div>
-              <span class="count-pill">Скоро</span>
+              <span class="count-pill" data-i18n="soon">Скоро</span>
             </article>
             <article class="setting-row">
               <div>
                 <p class="soft-label" data-i18n="classicReadMode">Класичне читання</p>
                 <h3 data-i18n="focusHint">Мінімум відволікань</h3>
               </div>
-              <span class="count-pill">Читання</span>
+              <span class="count-pill" data-i18n="screenReader">Читання</span>
             </article>
             <article class="setting-row">
               <div>
@@ -339,6 +342,6 @@
       <div class="streak-emoji-burst" aria-hidden="true"><span>🔥</span><span>✨</span><span>📖</span><span>🌟</span></div>
       <strong id="streakToastText">День зараховано</strong>
     </div>
-    <script src="/app.js?v=product-7"></script>
+    <script src="/app.js?v=product-8"></script>
   </body>
 </html>

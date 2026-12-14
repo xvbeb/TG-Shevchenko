@@ -1732,3 +1732,19 @@ p {
     border-left: 1px solid var(--line);
   }
 }
+
+#languageSelect {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 16px;
+}
+
+:lang(ru) .reader-zones-visible.focus-mode .tap-zone-right::after {
+  content: "Далее";
+}

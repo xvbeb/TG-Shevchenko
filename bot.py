@@ -13,11 +13,11 @@ from app.config import get_settings
 settings = get_settings()
 
 
-def build_main_keyboard(is_admin: bool = False) -> InlineKeyboardMarkup:
+def build_main_keyboard(is_admin: bool = False, ru: bool = False) -> InlineKeyboardMarkup:
     inline_keyboard = [
         [
             InlineKeyboardButton(
-                text="Магія ТГШ",
+                text="Магия ТГШ" if ru else "Магія ТГШ",
                 web_app=WebAppInfo(url=settings.telegram_webapp_url),
             )
         ]
@@ -36,16 +36,22 @@ def build_main_keyboard(is_admin: bool = False) -> InlineKeyboardMarkup:
 
 
 async def handle_start(message: Message) -> None:
+    ru = _is_russian(message)
     is_admin = settings.is_admin_telegram_id(message.from_user.id if message.from_user else None)
-    await message.answer("Оновлюю кнопки Mini App.", reply_markup=ReplyKeyboardRemove())
+    await message.answer("Обновляю кнопки Mini App." if ru else "Оновлюю кнопки Mini App.", reply_markup=ReplyKeyboardRemove())
     await message.answer(
-        "Привіт. Я допоможу повернутися до книги маленькими спокіними сесіями.",
-        reply_markup=build_main_keyboard(is_admin=is_admin),
+        "Привет! Я помогу вернуться к книге. Будем читать понемногу, без спешки." if ru else
+        "Привіт. Я допоможу повернутися до книги маленькими спокійними сесіями.",
+        reply_markup=build_main_keyboard(is_admin=is_admin, ru=ru),
     )
 
 
+def _is_russian(message: Message) -> bool:
+    return bool(message.from_user and (message.from_user.language_code or "").split("-")[0] == "ru")
+
+
 async def handle_web_app_data(message: Message) -> None:
-    await message.answer("Дані з Mini App отримано. Можна продовжувати читання.")
+    await message.answer("Данные получены. Можно продолжить чтение." if _is_russian(message) else "Дані з Mini App отримано. Можна продовжувати читання.")
 
 
 def _admin_webapp_url() -> str:

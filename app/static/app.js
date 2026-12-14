@@ -1,14 +1,13 @@
 const tg = window.Telegram?.WebApp;
 
 const SCREEN_META = {
-  home: { titleKey: "screenHome", eyebrow: "ТГ Шевченко" },
-  library: { titleKey: "screenLibrary", eyebrow: "Хмарні книжки" },
-  reader: { titleKey: "screenReader", eyebrow: "Класичне читання" },
-  progress: { titleKey: "screenProgress", eyebrow: "Мʼякий темп" },
-  settings: { titleKey: "screenSettings", eyebrow: "Комфорт читання" },
-};
-
-const I18N = {
+  home: { titleKey: "screenHome", eyebrow: "homeCaption" },
+  library: { titleKey: "screenLibrary", eyebrow: "libraryCaption" },
+  reader: { titleKey: "screenReader", eyebrow: "readerCaption" },
+  progress: { titleKey: "screenProgress", eyebrow: "progressCaption" },
+  settings: { titleKey: "screenSettings", eyebrow: "settingsCaption" },
+};const I18N = {
+  uk: {
     screenHome: "Додому",
     screenLibrary: "Бібліотека",
     screenReader: "Читання",
@@ -138,13 +137,169 @@ const I18N = {
     unnamedBook: "Без назви",
     telegramUserLabel: "Користувач Telegram",
     activityEmpty: "Тут зʼявляться мʼякі позначки: сесії, збереження й повернення до книжки.",
+    languageError: "Не вдалося зберегти мову. Спробуй ще раз.",
+    weekLabel: "Дні тижня",
+    chunkNav: "Навігація фрагментами",
+    note: "Примітка",
+    localReader: "Локальний читач",
+    requestFailed: "Не вдалося виконати запит ({status}).",
+    homeCaption: "ТГ Шевченко",
+    libraryCaption: "Хмарні книжки",
+    readerCaption: "Класичне читання",
+    progressCaption: "Мʼякий темп",
+    settingsCaption: "Комфорт читання",
+  },
+  ru: {
+    screenHome: "Домой",
+    screenLibrary: "Библиотека",
+    screenReader: "Чтение",
+    screenProgress: "Прогресс",
+    screenSettings: "Настройки",
+    homeHeroTitle: "Вернёмся к книге без спешки",
+    homeHeroBody: "Даже один короткий фрагмент — уже хорошая сессия.",
+    welcomeDefault: "Добро пожаловать",
+    greeting: "Привет, {name}",
+    continueLabel: "Продолжить чтение",
+    continueButton: "Читать",
+    quickSessionButton: "3 минуты",
+    noBookTitle: "Книга пока не выбрана",
+    noBookMeta: "Загрузи книгу или выбери её в библиотеке.",
+    continueMeta: "{current} из {total} фрагментов",
+    welcomeBonusLabel: "Что было раньше",
+    welcomeFallback: "Здесь будет короткое напоминание перед возвращением.",
+    welcomeLoading: "Готовлю короткое напоминание…",
+    welcomeLoadError: "Не удалось загрузить напоминание. Можно продолжить чтение.",
+    unknownCharacter: "Персонаж",
+    recentBooks: "Недавние книги",
+    allBooks: "Все",
+    importLabel: "Импорт",
+    addBook: "Добавить книгу",
+    importHint: "TXT, EPUB, FB2 или .fb2.zip. PDF отложим на потом.",
+    chooseFile: "Выбрать файл",
+    titlePlaceholder: "Название, если нужно",
+    uploading: "Загрузка",
+    uploadButton: "Загрузить",
+    editBook: "Редактировать",
+    editBookTitle: "Книга",
+    editTitleLabel: "Название",
+    editAuthorLabel: "Автор",
+    editCoverLabel: "Обложка",
+    removeCover: "Убрать обложку",
+    cancel: "Отмена",
+    saveChanges: "Сохранить",
+    bookUpdated: "Книга обновлена.",
+    loadingTitle: "Готовлю место для чтения",
+    loadingLine1: "Проверяю книги",
+    loadingLine2: "Восстанавливаю прогресс",
+    loadingLine3: "Открываю библиотеку",
+    streakDone: "День засчитан",
+    streakDays: "{count} дн.",
+    libraryTitle: "Библиотека",
+    readerLabel: "Книга",
+    chooseBook: "Выбери книгу",
+    searchPlaceholder: "Слово или номер фрагмента",
+    searchButton: "Найти",
+    readerEmpty: "Выбери книгу в библиотеке или загрузи новый файл.",
+    readerInitial: "Здесь появится один небольшой абзац. Без гонки, без давления.",
+    classicReadMode: "Классическое чтение",
+    classicReadModeHint: "Основной режим: страницы, главы, сноски и спокойное чтение",
+    quickFragmentLabel: "Короткий фрагмент",
+    quickFragmentTitle: "Спокойное чтение",
+    quickFragmentPill: "Без спешки",
+    nextQuickFragment: "Ещё фрагмент",
+    bonusQuick: "Кратко",
+    bonusFiction: "Сюжет",
+    bonusNonfiction: "Идеи",
+    bonusCharacters: "Персонажи",
+    exitClassicReadMode: "Выйти из чтения",
+    saveAndExit: "Сохранить и выйти",
+    streakLabel: "Дни подряд",
+    streakZero: "0 дней",
+    streakOne: "1 день",
+    streakHint: "Возвращение важнее идеальной серии.",
+    sessionsLabel: "Сессии",
+    sessionsHint: "Короткие заходы тоже считаются.",
+    chunksLabel: "Фрагменты",
+    chunksHint: "Читай понемногу в своём темпе.",
+    recentActivity: "Недавняя активность",
+    languageLabel: "Язык",
+    languageTitle: "Язык интерфейса",
+    textSizeLabel: "Размер текста",
+    comfortableText: "Комфортный",
+    themeLabel: "Тема",
+    themeAuto: "Системная / Telegram",
+    chunkSizeLabel: "Размер фрагмента",
+    oneParagraph: "Один абзац",
+    focusHint: "Страницы, главы и спокойное чтение",
+    soon: "Скоро",
+    navHome: "Домой",
+    navLibrary: "Библиотека",
+    navReader: "Чтение",
+    navProgress: "Прогресс",
+    navSettings: "Настройки",
+    refresh: "Обновить",
+    previousChunk: "Предыдущий фрагмент",
+    nextChunk: "Следующий фрагмент",
+    toggleReaderOverlay: "Показать настройки чтения",
+    readerClose: "Закрыть",
+    readerFontDown: "Уменьшить шрифт",
+    readerFontUp: "Увеличить шрифт",
+    readerThemeDark: "Тёмная",
+    readerThemeBlack: "Чёрная",
+    readerThemeSepia: "Сепия",
+    readerModePage: "Страницы",
+    readerModeChunk: "Фрагменты",
+    readerZones: "Зоны",
+    readerZonesOff: "Скрыть зоны",
+    readerVisualProgress: "Стр. {page}/{loaded} · фрагм. {chunk}/{total}",
+    recapDepth: "Тип напоминания",
+    closeRecap: "Закрыть пересказ",
+    mainNav: "Главная навигация",
+    weekDays: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+    emptyLibrary: "Пока пусто. Добавь книгу, и она появится здесь.",
+    authorUnknown: "Автор не указан",
+    compactBookMeta: "{author} · {chunks} фрагм.",
+    libraryBookMeta: "{author} · {words} слов",
+    libraryCurrentMeta: "{author} · сейчас {current}/{total}",
+    uploadNoFile: "Выбери TXT, EPUB или FB2 файл",
+    selectedFile: "Выбран файл",
+    selectedFileHint: "Нажми «Загрузить», чтобы добавить книгу.",
+    uploaded: "Загружено",
+    addedBook: "Добавлена книга: {title}",
+    chooseBookNotice: "Сначала выбери книгу",
+    savedPlace: "Сохранено место: {title}, фрагмент {chunk}",
+    finishedBook: "Книга прочитана! Поздравляем!",
+    savedNotice: "Сохранено. Можно спокойно вернуться позже.",
+    sessionStarted: "Начата спокойная сессия на {minutes} минуты",
+    sessionNotice: "{minutes} минуты. Хватит даже одного фрагмента.",
+    progressChunk: "Фрагмент {page} · {words} слов",
+    uploadFailed: "Не удалось загрузить файл",
+    uploadAborted: "Загрузка отменена",
+    invalidUploadResponse: "Не удалось прочитать ответ сервера",
+    unnamedBook: "Без названия",
+    telegramUserLabel: "Пользователь Telegram",
+    activityEmpty: "Здесь появятся сессии, сохранения и возвращения к книге.",
+    languageError: "Не удалось сохранить язык. Попробуй ещё раз.",
+    weekLabel: "Дни недели",
+    chunkNav: "Навигация по фрагментам",
+    note: "Сноска",
+    localReader: "Местный читатель",
+    requestFailed: "Не удалось выполнить запрос ({status}).",
+    homeCaption: "ТГ Шевченко",
+    libraryCaption: "Книги в облаке",
+    readerCaption: "Классическое чтение",
+    progressCaption: "В своём темпе",
+    settingsCaption: "Комфорт чтения",
+  },
 };
+
+
 
 const state = {
   screen: "home",
   language: "uk",
   currentUser: null,
-  displayName: "Локальний читач",
+  displayName: "",
   books: [],
   activeBook: null,
   activeBookDetail: null,
@@ -277,7 +432,6 @@ function authHeaders() {
   return {
     "X-Telegram-User-Id": "dev-user-1",
     "X-Telegram-Username": "local_reader",
-    "X-Telegram-Display-Name": "Локальний читач",
   };
 }
 
@@ -285,8 +439,7 @@ async function api(path, options = {}) {
   const headers = { ...authHeaders(), ...(options.headers || {}) };
   const response = await fetch(path, { ...options, headers });
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(detail || `Request failed: ${response.status}`);
+    throw new Error(t("requestFailed", { status: response.status }));
   }
   return response.json();
 }
@@ -298,21 +451,29 @@ async function apiForm(path, form, options = {}) {
     headers: { ...authHeaders(), ...(options.headers || {}) },
   });
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(detail || `Request failed: ${response.status}`);
+    throw new Error(t("requestFailed", { status: response.status }));
   }
   return response.json();
 }
 
 function t(key, params = {}) {
-  const template = I18N[key] ?? key;
+  const template = I18N[state.language][key] ?? key;
   if (Array.isArray(template)) return template;
   return Object.entries(params).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), template);
 }
 
-function setLanguage() {
-  state.language = "uk";
-  document.documentElement.lang = "uk";
+const languageSelect = document.querySelector("#languageSelect");
+const languageKey = `tgsh.language.${tg?.initDataUnsafe?.user?.id || "local"}`;
+
+function setLanguage(language) {
+  state.language = language === "ru" ? "ru" : "uk";
+  languageSelect.value = state.language;
+  document.documentElement.lang = state.language;
+  try { localStorage.setItem(languageKey, state.language); } catch {}
+  els.topEyebrow.textContent = t(SCREEN_META[state.screen].eyebrow);
+  document.querySelector(".chunk-navigation").setAttribute("aria-label", t("chunkNav"));
+  els.weekStreak.setAttribute("aria-label", t("weekLabel"));
+  els.closeEditBook.setAttribute("aria-label", t("readerClose"));
   applyTranslations();
 }
 
@@ -344,8 +505,14 @@ function applyTranslations() {
 async function loadCurrentUser() {
   const user = await api("/users/me");
   state.currentUser = user;
-  state.displayName = user.display_name || user.username || state.displayName;
-  setLanguage();
+  state.displayName = user.display_name || user.username || t("localReader");
+  if (!user.preferences?.language && telegramLanguage() === "ru") {
+    setLanguage("uk");
+    await saveLanguage("ru");
+  } else {
+    setLanguage(user.preferences?.language);
+  }
+  languageSelect.disabled = false;
 }
 
 async function loadStreak(options = {}) {
@@ -487,7 +654,7 @@ function navigate(screen) {
   state.screen = screen;
   const meta = SCREEN_META[screen];
   els.screenTitle.textContent = t(meta.titleKey);
-  els.topEyebrow.textContent = meta.eyebrow;
+  els.topEyebrow.textContent = t(meta.eyebrow);
 
   els.screens.forEach((item) => {
     item.classList.toggle("active", item.dataset.screen === screen);
@@ -535,20 +702,27 @@ async function openBook(bookId, options = { switchToReader: true }) {
   }
 }
 
+let bonusRequest = 0;
+
 async function loadWelcomeBonus(bookId) {
+  const request = ++bonusRequest;
   state.welcomeBonusLoading = true;
   state.welcomeBonus = t("welcomeLoading");
   renderWelcome();
   try {
     const bonus = await api(`/books/${bookId}/welcome-bonus?type=${state.welcomeBonusType}`);
+    if (request !== bonusRequest) return;
     state.welcomeBonusPayload = normalizeWelcomePayload(bonus);
     state.welcomeBonus = formatWelcomeBonus(bonus);
   } catch (error) {
+    if (request !== bonusRequest) return;
     state.welcomeBonusPayload = null;
     state.welcomeBonus = t("welcomeLoadError");
   } finally {
-    state.welcomeBonusLoading = false;
-    renderWelcome();
+    if (request === bonusRequest) {
+      state.welcomeBonusLoading = false;
+      renderWelcome();
+    }
   }
 }
 
@@ -624,7 +798,7 @@ async function uploadBook() {
     state.chunkCache.clear();
     await loadBooks();
     await openBook(book.id, { switchToReader: true });
-    addActivity(t("addedBook", { title: formatBookTitle(book.title) }));
+    addActivity("addedBook", { title: formatBookTitle(book.title) });
   } finally {
     state.isUploading = false;
     els.uploadBook.disabled = false;
@@ -658,7 +832,7 @@ function uploadBookWithProgress(form) {
         }
         return;
       }
-      reject(new Error(request.responseText || `Request failed: ${request.status}`));
+      reject(new Error(t("requestFailed", { status: request.status })));
     });
     request.addEventListener("error", () => reject(new Error(t("uploadFailed"))));
     request.addEventListener("abort", () => reject(new Error(t("uploadAborted"))));
@@ -1227,7 +1401,7 @@ function renderReaderInlineText(container, text) {
 async function showBookNote(marker) {
   if (!state.activeBook) return;
   const note = await api(`/books/${state.activeBook.id}/notes/${encodeURIComponent(marker)}`);
-  showNotice(`Сноска [${note.marker}]\n\n${note.text}`);
+  showNotice(`${t("note")} [${note.marker}]\n\n${note.text}`);
 }
 
 function renderPlainReaderText(text) {
@@ -1270,7 +1444,7 @@ async function saveProgress() {
   });
 
   state.stats.savedChunks += 1;
-  addActivity(t("savedPlace", { title: formatBookTitle(state.activeBook.title), chunk: state.currentChunkIndex + 1 }));
+  addActivity("savedPlace", { title: formatBookTitle(state.activeBook.title), chunk: state.currentChunkIndex + 1 });
   renderProgress();
 
   if (isBookFinished()) {
@@ -1301,7 +1475,7 @@ async function startSession(minutes = 3) {
   state.activeSessionId = session.id;
   state.stats.sessions += 1;
   await loadStreak({ celebrate: true });
-  addActivity(t("sessionStarted", { minutes }));
+  addActivity("sessionStarted", { minutes });
   navigate("reader");
   openClassicReadMode();
   renderProgress();
@@ -1674,10 +1848,10 @@ function renderProgress() {
     els.activityList.append(empty);
     return;
   }
-  activity.forEach((text) => {
+  activity.forEach(({ key, params }) => {
     const item = document.createElement("div");
     item.className = "activity-item";
-    item.textContent = text;
+    item.textContent = t(key, params);
     els.activityList.append(item);
   });
 }
@@ -1698,7 +1872,10 @@ function renderWeekStreak() {
 }
 
 function renderSettings() {
-  if (!tg?.initDataUnsafe?.user) return;
+  if (!tg?.initDataUnsafe?.user) {
+    els.telegramUserInfo.textContent = t("localReader");
+    return;
+  }
   const user = tg.initDataUnsafe.user;
   els.telegramUserInfo.textContent = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || `ID ${user.id}`;
 }
@@ -1777,8 +1954,8 @@ function renderSearchResults() {
   els.readerSearchResults.classList.remove("hidden");
 }
 
-function addActivity(text) {
-  state.activity.unshift(text);
+function addActivity(key, params) {
+  state.activity.unshift({ key, params });
 }
 
 function isBookFinished() {
@@ -1793,7 +1970,33 @@ function showNotice(message) {
   }
 }
 
+function telegramLanguage() {
+  return tg?.initDataUnsafe?.user?.language_code?.split("-")[0] === "ru" ? "ru" : "uk";
+}
+
+async function saveLanguage(language) {
+  languageSelect.disabled = true;
+  try {
+    state.currentUser = await api("/users/me/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language }),
+    });
+  } catch {
+    languageSelect.value = state.language;
+    showNotice(t("languageError"));
+    return;
+  } finally {
+    languageSelect.disabled = false;
+  }
+  state.welcomeBonus = "";
+  state.welcomeBonusPayload = null;
+  setLanguage(language);
+  if (state.activeBook) await loadWelcomeBonus(state.activeBook.id);
+}
+
 function bindEvents() {
+  languageSelect.addEventListener("change", () => saveLanguage(languageSelect.value));
   els.refreshBooks.addEventListener("click", () => loadBooks().catch((error) => showNotice(error.message)));
   els.uploadBook.addEventListener("click", () => uploadBook().catch((error) => showNotice(error.message)));
   els.bookFile.addEventListener("change", () => {
@@ -1960,6 +2163,9 @@ function setFocusMode(enabled) {
 
 async function init() {
   setupTelegram();
+  let initialLanguage = telegramLanguage();
+  try { initialLanguage = localStorage.getItem(languageKey) || initialLanguage; } catch {}
+  setLanguage(initialLanguage);
   loadReaderSettings();
   bindEvents();
   setLoadingVisible(true);

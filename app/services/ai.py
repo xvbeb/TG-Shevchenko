@@ -93,12 +93,12 @@ class GeminiProvider:
         parsed = parse_json_payload(raw_text)
         if parsed is None:
             return WelcomeBonusGeneration(
-                payload=raw_text_payload(request.bonus_type, raw_text),
+                payload=raw_text_payload(request.bonus_type, raw_text, request.ui_language),
                 raw_text=raw_text,
                 parsed_json=False,
             )
 
-        normalized = normalize_bonus_payload(parsed, request.bonus_type)
+        normalized = normalize_bonus_payload(parsed, request.bonus_type, request.ui_language)
         return WelcomeBonusGeneration(payload=normalized, raw_text=raw_text, parsed_json=True)
 
 
@@ -138,7 +138,7 @@ def parse_json_payload(raw_text: str) -> dict[str, Any] | None:
 def build_welcome_bonus_prompt(request: WelcomeBonusRequest) -> str:
     schema = _schema_for_bonus_type(request.bonus_type)
     focus = _focus_for_bonus_type(request.bonus_type)
-    language_name = "українська" if request.ui_language == "uk" else request.ui_language
+    language_name = {"uk": "українська", "ru": "російська", "en": "англійська"}.get(request.ui_language, "українська")
     book_type = request.book_type or "невідомий"
     summary = request.summary_so_far or "Немає."
 
@@ -159,7 +159,7 @@ def build_welcome_bonus_prompt(request: WelcomeBonusRequest) -> str:
 - Не додавай зовнішні знання.
 - Якщо тексту недостатньо, чесно напиши, що можна пригадати тільки недавній контекст.
 - Тон: спокійний, теплий, корисний.
-- Мова відповіді: {language_name}; якщо є сумнів, відповідай українською.
+- Мова відповіді: {language_name}. Пиши всі значення, включно із заголовком і підказкою, цією мовою незалежно від мови книжки та прикладів. Збережи ключі JSON і код type.
 - Поверни тільки валідний JSON. Без Markdown, без пояснень, без тексту поза JSON.
 
 Книжка:
@@ -177,11 +177,15 @@ JSON schema:
 """
 
 
-def normalize_bonus_payload(payload: dict[str, Any], bonus_type: WelcomeBonusType) -> dict[str, Any]:
+def _continue_hint(language: str) -> str:
+    return "Можно спокойно продолжить чтение." if language == "ru" else "Можна спокійно продовжувати читання."
+
+
+def normalize_bonus_payload(payload: dict[str, Any], bonus_type: WelcomeBonusType, language: str = "uk") -> dict[str, Any]:
     normalized = dict(payload)
     normalized["type"] = bonus_type
-    normalized.setdefault("title", _default_title(bonus_type))
-    normalized.setdefault("continue_hint", "Можна спокійно продовжувати читання.")
+    normalized.setdefault("title", _default_title(bonus_type, language))
+    normalized.setdefault("continue_hint", _continue_hint(language))
 
     if bonus_type == "quick":
         normalized.setdefault("recap", "")
@@ -199,19 +203,27 @@ def normalize_bonus_payload(payload: dict[str, Any], bonus_type: WelcomeBonusTyp
     return normalized
 
 
-def raw_text_payload(bonus_type: WelcomeBonusType, raw_text: str) -> dict[str, Any]:
+def raw_text_payload(bonus_type: WelcomeBonusType, raw_text: str, language: str = "uk") -> dict[str, Any]:
     recap = raw_text.strip()
-    if looks_like_json_fragment(recap):
-        recap = "Не вдалося розібрати AI-нагадування. Можна спокійно повернутися до попереднього контексту."
+    if not recap or looks_like_json_fragment(recap):
+        recap = "Не удалось разобрать ответ ИИ." if language == "ru" else "Не вдалося розібрати AI-нагадування."
     return {
         "type": bonus_type,
-        "title": _default_title(bonus_type),
-        "recap": recap or "Не вдалося розібрати AI-нагадування.",
-        "continue_hint": "Можна спокійно продовжувати читання.",
+        "title": _default_title(bonus_type, language),
+        "recap": recap,
+        "continue_hint": _continue_hint(language),
     }
 
 
-def fallback_bonus_payload(previous_text_preview: str) -> dict[str, Any]:
+def fallback_bonus_payload(previous_text_preview: str, language: str = "uk") -> dict[str, Any]:
+    if language == "ru":
+        return {
+            "type": "fallback",
+            "title": "Короткое напоминание",
+            "recap": "Не удалось подготовить пересказ. Вспомнить контекст помогут предыдущие фрагменты.",
+            "previous_text_preview": previous_text_preview,
+            "continue_hint": _continue_hint(language),
+        }
     return {
         "type": "fallback",
         "title": "Коротке нагадування",
@@ -220,7 +232,7 @@ def fallback_bonus_payload(previous_text_preview: str) -> dict[str, Any]:
             "щоб швидко згадати контекст."
         ),
         "previous_text_preview": previous_text_preview,
-        "continue_hint": "Можна спокійно продовжувати читання.",
+        "continue_hint": _continue_hint(language),
     }
 
 
@@ -250,7 +262,14 @@ def looks_like_json_fragment(text: str) -> bool:
     return parse_json_payload(stripped) is None
 
 
-def _default_title(bonus_type: str) -> str:
+def _default_title(bonus_type: str, language: str = "uk") -> str:
+    if language == "ru":
+        return {
+            "quick": "Что было раньше",
+            "fiction": "Что произошло раньше",
+            "nonfiction": "Что важно помнить",
+            "characters": "Кто есть кто",
+        }.get(bonus_type, "Короткое напоминание")
     return {
         "quick": "Що було раніше",
         "fiction": "Що сталося раніше",

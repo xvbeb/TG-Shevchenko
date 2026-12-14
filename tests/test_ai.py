@@ -22,3 +22,16 @@ def test_incomplete_json_is_rejected_as_fragment() -> None:
     assert parse_json_payload(raw) is None
     assert looks_like_json_fragment(raw) is True
 
+
+
+def test_russian_recap_language_and_defaults() -> None:
+    from app.services.ai import (
+        WelcomeBonusRequest, build_welcome_bonus_prompt, fallback_bonus_payload,
+        normalize_bonus_payload, raw_text_payload,
+    )
+
+    request = WelcomeBonusRequest(book_title="Маяк", current_chunk_index=1, ui_language="ru")
+    assert "Мова відповіді: російська" in build_welcome_bonus_prompt(request)
+    assert normalize_bonus_payload({}, "characters", "ru")["title"] == "Кто есть кто"
+    assert raw_text_payload("quick", "", "ru")["title"] == "Что было раньше"
+    assert fallback_bonus_payload("Текст", "ru")["title"] == "Короткое напоминание"

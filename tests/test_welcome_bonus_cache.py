@@ -65,3 +65,14 @@ def test_welcome_bonus_is_reused_from_cache(monkeypatch) -> None:
         assert calls == 1
         assert second.payload["recap"] == "Короткий тестовий переказ."
 
+
+        user.preferences = {"language": "ru"}
+        db.commit()
+        russian = welcome_bonus_service.create_welcome_bonus(db, user, book.id, "quick")
+        assert russian.id != first.id
+        assert russian.generated_by.endswith("_ru")
+        assert welcome_bonus_service.create_welcome_bonus(db, user, book.id).id == russian.id
+        user.preferences = {"language": "uk"}
+        db.commit()
+        assert welcome_bonus_service.create_welcome_bonus(db, user, book.id).id == first.id
+        assert calls == 2

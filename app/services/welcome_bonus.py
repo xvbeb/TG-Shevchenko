@@ -37,7 +37,10 @@ def create_welcome_bonus(
     language = _ui_language(user)
     model = settings.ai_model
     fallback_model = _fallback_model_name(model)
+    # Keep existing Ukrainian cache keys, isolate other translations.
     prompt_version = settings.welcome_bonus_prompt_version
+    if language != "uk":
+        prompt_version = f"{prompt_version[:61]}-{language}"
 
     cached = _get_cached_bonus(db, user.id, book.id, current_index, bonus_type, model, prompt_version)
     if not cached and not _ai_is_configured(settings):
@@ -82,7 +85,7 @@ def create_welcome_bonus(
                     raise AIProviderError("Gemini returned incomplete JSON")
                 generated_by = f"gemini_raw_fallback_{prompt_version}_{bonus_type}_{language}"
         else:
-            payload = fallback_bonus_payload("")
+            payload = fallback_bonus_payload("", language)
             cache_model = fallback_model
             generated_by = f"fallback_no_context_{prompt_version}_{bonus_type}_{language}"
     except AIProviderError as exc:
@@ -97,7 +100,7 @@ def create_welcome_bonus(
         cached_fallback = _usable_cached_bonus(db, cached_fallback)
         if cached_fallback:
             return cached_fallback
-        payload = fallback_bonus_payload(_preview_text(previous_chunks_text))
+        payload = fallback_bonus_payload(_preview_text(previous_chunks_text), language)
         cache_model = fallback_model
         generated_by = f"fallback_provider_{prompt_version}_{bonus_type}_{language}"
 
@@ -217,7 +220,7 @@ def _book_type_hint(bonus_type: WelcomeBonusType) -> str | None:
 
 def _ui_language(user: User) -> str:
     language = (user.preferences or {}).get("language") or "uk"
-    return "uk" if language not in {"uk", "en"} else language
+    return "uk" if language not in {"uk", "ru", "en"} else language
 
 
 def _limit_context(chunks: list[BookChunk], max_chars: int) -> list[tuple[BookChunk, str]]:
