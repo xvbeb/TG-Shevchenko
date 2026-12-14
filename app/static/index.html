@@ -9,7 +9,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>ТГ Шевченко</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="/styles.css?v=shelf-10" />
+    <link rel="stylesheet" href="/styles.css?v=panels-11" />
   </head>
   <body>
     <div id="appLoading" class="app-loading" aria-live="polite">
@@ -177,77 +177,66 @@
         </section>
 
         <section class="screen" data-screen="progress">
-          <div class="stats-grid">
-            <article class="stat-card">
-              <p class="soft-label" data-i18n="streakLabel">Мʼяка серія</p>
-              <strong id="streakValue">0 днів</strong>
-              <span data-i18n="streakHint">Повернення важливіше за ідеальну серію.</span>
-              <div id="weekStreak" class="week-streak" aria-label="Дні тижня"></div>
-            </article>
-            <article class="stat-card">
-              <p class="soft-label" data-i18n="sessionsLabel">Сесії</p>
-              <strong id="sessionsValue">0</strong>
-              <span data-i18n="sessionsHint">Короткі підходи теж рахуються.</span>
-            </article>
-            <article class="stat-card">
-              <p class="soft-label" data-i18n="chunksLabel">Фрагменти</p>
-              <strong id="chunksValue">0</strong>
-              <span data-i18n="chunksHint">Малі кроки, менше тертя.</span>
-            </article>
+          <article class="panel week-panel">
+            <div class="panel-line">
+              <h2 data-i18n="thisWeek">Цей тиждень</h2>
+              <span id="weekCount"></span>
+            </div>
+            <div id="weekStreak" class="week-streak" aria-label="Дні тижня"></div>
+            <p id="dayStatus"></p>
+          </article>
+          <div class="totals panel">
+            <div><strong id="streakValue"></strong><span data-i18n="streakLabel"></span></div>
+            <div><strong id="daysValue"></strong><span data-i18n="daysRead"></span></div>
+            <div><strong id="sessionsValue"></strong><span data-i18n="sessionsLabel"></span></div>
           </div>
-
-          <section class="section-block">
-            <h2 data-i18n="recentActivity">Нещодавня активність</h2>
+          <section class="shelf" id="progressShelf">
+            <h2 data-i18n="readingNow"></h2>
+            <button id="progressBook" class="panel" data-go-screen="reader"></button>
+          </section>
+          <section class="shelf">
+            <h2 data-i18n="recentActivity"></h2>
             <div id="activityList" class="activity-list"></div>
           </section>
         </section>
 
         <section class="screen" data-screen="settings">
-          <section class="settings-list">
-            <article class="setting-row">
-              <div>
-                <p class="soft-label" data-i18n="languageLabel">Мова</p>
-                <h3 id="languageTitle" data-i18n="languageTitle">Мова інтерфейсу</h3>
+          <div class="profile-line">
+            <span class="monogram" aria-hidden="true" id="profileInitial"></span>
+            <div><h2 id="telegramUserInfo"></h2><p data-i18n="telegramUserLabel"></p></div>
+          </div>
+          <div class="panel panel-line">
+            <label id="languageTitle" for="languageSelect" data-i18n="languageTitle"></label>
+            <select id="languageSelect" disabled>
+              <option lang="uk" value="uk">Українська</option>
+              <option lang="ru" value="ru">Русский</option>
+            </select>
+          </div>
+          <section class="shelf">
+            <h2 data-i18n="classicReadMode"></h2>
+            <article class="panel preferences">
+              <p id="typeSample" data-i18n="typeSample"></p>
+              <div class="panel-line">
+                <span data-i18n="textSizeLabel"></span>
+                <div class="font-controls">
+                  <button id="smaller">A−</button>
+                  <button id="larger">A+</button>
+                </div>
               </div>
-              <select id="languageSelect" aria-labelledby="languageTitle" disabled>
-                <option lang="uk" value="uk">Українська</option>
-                <option lang="ru" value="ru">Русский</option>
-              </select>
-            </article>
-            <article class="setting-row">
-              <div>
-                <p class="soft-label" data-i18n="textSizeLabel">Розмір тексту</p>
-                <h3 data-i18n="comfortableText">Комфортний</h3>
+              <div class="theme-options" role="group" aria-labelledby="themeTitle">
+                <span id="themeTitle" data-i18n="themeLabel"></span>
+                <div class="theme-buttons">
+                  <button data-paper="dark" data-i18n="readerThemeDark"></button>
+                  <button data-paper="black" data-i18n="readerThemeBlack"></button>
+                  <button data-paper="sepia" data-i18n="readerThemeSepia"></button>
+                </div>
               </div>
-              <span class="count-pill" data-i18n="soon">Скоро</span>
+              <label class="panel-line zone-row">
+                <span data-i18n="zonesTitle"></span>
+                <input type="checkbox" role="switch" id="zoneSwitch" />
+              </label>
             </article>
-            <article class="setting-row">
-              <div>
-                <p class="soft-label" data-i18n="themeLabel">Тема</p>
-                <h3 data-i18n="themeAuto">Системна / Telegram</h3>
-              </div>
-              <span class="count-pill">Авто</span>
-            </article>
-            <article class="setting-row">
-              <div>
-                <p class="soft-label" data-i18n="chunkSizeLabel">Розмір фрагмента</p>
-                <h3 data-i18n="oneParagraph">Один абзац</h3>
-              </div>
-              <span class="count-pill" data-i18n="soon">Скоро</span>
-            </article>
-            <article class="setting-row">
-              <div>
-                <p class="soft-label" data-i18n="classicReadMode">Класичне читання</p>
-                <h3 data-i18n="focusHint">Мінімум відволікань</h3>
-              </div>
-              <span class="count-pill" data-i18n="screenReader">Читання</span>
-            </article>
-            <article class="setting-row">
-              <div>
-                <p class="soft-label" data-i18n="telegramUserLabel">Користувач Telegram</p>
-                <h3 id="telegramUserInfo">Локальний читач</h3>
-              </div>
-            </article>
+            <p class="device-hint" data-i18n="deviceHint"></p>
           </section>
         </section>
       </main>
@@ -345,6 +334,6 @@
       <div class="streak-emoji-burst" aria-hidden="true"><span>🔥</span><span>✨</span><span>📖</span><span>🌟</span></div>
       <strong id="streakToastText">День зараховано</strong>
     </div>
-    <script src="/app.js?v=shelf-10"></script>
+    <script src="/app.js?v=panels-11"></script>
   </body>
 </html>

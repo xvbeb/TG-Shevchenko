@@ -1052,7 +1052,7 @@ details[open] .person-name::after {
 #currentCover .book-cover { width: clamp(76px, 24vw, 110px); font-size: 42px; }
 .horizontal-books .book-cover { width: 100%; font-size: 42px; }
 @media (min-width: 700px) {
-  .screen:is([data-screen=home], [data-screen=library]) { max-width: 680px; margin: auto; }
+  .screen:is([data-screen=home], [data-screen=library], [data-screen=progress], [data-screen=settings]) { max-width: 680px; margin: auto; }
 }
 
 .upload-card {
@@ -1465,78 +1465,104 @@ details[open] .person-name::after {
   background: transparent;
 }
 
-.stats-grid {
-  flex-direction: column;
-}
-
-.stat-card,
-.setting-row {
-  padding: 16px;
-}
-
-.stat-card strong {
-  display: block;
-  margin: 4px 0 6px;
-  font-size: 30px;
-  line-height: 1;
-}
-
-.stat-card span,
-.activity-item {
-  font-size: 13px;
-  line-height: 1.38;
-}
-
-.week-streak {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 14px;
-}
-
-.week-streak-day {
-  display: grid;
-  aspect-ratio: 1;
-  place-items: center;
+.panel {
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 780;
+  border-radius: 19px;
+  padding: 16px;
+  color: var(--text);
 }
-
-.week-streak-day.today {
-  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
-}
-
-.week-streak-day.done {
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
-}
-
-.activity-list {
-  margin-top: 12px;
-}
-
-.activity-item {
-  border-radius: 16px;
-  padding: 12px;
-  background: var(--paper);
-}
-
-.setting-row {
+.panel-line, .profile-line, #progressBook {
   display: flex;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  box-shadow: none;
 }
-
-.setting-row > div {
-  min-width: 0;
+.week-panel {
+  background: linear-gradient(130deg, color-mix(in srgb,var(--accent) 10%,var(--surface)),var(--surface));
+  border-color: color-mix(in srgb,var(--accent) 24%,var(--line));
 }
+.week-panel h2, .profile-line h2 { font: 600 24px/1.18 Charter, Georgia, serif; }
+#weekCount { color: var(--accent-strong); font-weight: 650; }
+.week-streak, .totals, .theme-buttons { display: grid; gap: 6px; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.week-streak { grid-template-columns: repeat(7,minmax(0,1fr)); margin: 21px 0 16px; }
+.week-streak-day {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: var(--secondary-text);
+  font-size: 13px;
+}
+.week-streak-day span {
+  width: min(100%,38px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb,var(--text) 6%,transparent);
+  font-weight: 600;
+}
+.week-streak-day.today { color: var(--accent-strong); }
+.week-streak-day.today span { outline: 1px solid var(--accent); outline-offset: 2px; }
+.week-streak-day.done span { background: var(--accent); color: var(--on-accent); font-size: 18px; }
+#dayStatus, .device-hint, .profile-line p, .activity-item {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--secondary-text);
+}
+.totals { margin-top: 12px; text-align: center; padding-inline: 6px; gap: 0; }
+.totals div + div { border-left: 1px solid var(--line); }
+.totals strong { display: block; font: 600 28px/1.2 Georgia, serif; margin-bottom: 4px; }
+.totals span { color: var(--secondary-text); font-size: 12px; }
+#progressBook { width: 100%; margin-top: 12px; text-align: left; }
+#progressBook .book-copy { flex: 1; }
+#progressBook .progress-track { display: block; margin: 12px 0 8px; }
+#progressBook::after { content: "›"; color: var(--accent-strong); font-size: 24px; }
+.day-entry { display: flex; justify-content: space-between; gap: 8px; }
+.day-entry span { color: var(--accent-strong); }
+.activity-list { margin-top: 10px; gap: 0; }
+.activity-item { padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.profile-line { justify-content: flex-start; padding: 6px 2px 20px; overflow-wrap: anywhere; }
+.profile-line p { margin-top: 4px; }
+.profile-line .monogram { flex-basis: 52px; height: 52px; font: 600 25px Georgia, serif; }
+.panel-line { font-weight: 600; font-size: 15px; }
+.preferences { margin-top: 14px; padding-bottom: 6px; }
+.preferences .panel-line { min-height: 66px; }
+#typeSample {
+  padding: 18px;
+  border-radius: 13px;
+  font: calc(19px + var(--reader-font-adjust))/1.5 Charter, Georgia, serif;
+  background: var(--reader-bg);
+  color: var(--reader-ink);
+}
+.font-controls { display: flex; gap: 6px; }
+.font-controls button, .theme-buttons button {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 13px;
+  background: color-mix(in srgb,var(--text) 7%,transparent);
+  color: var(--text);
+  font-weight: 600;
+}
+.theme-options { border-block: 1px solid var(--line); padding: 16px 0; font-size: 15px; font-weight: 600; }
+.theme-buttons { margin-top: 12px; }
+.theme-buttons button { padding: 0 2px; font-size: 13px; }
+.theme-buttons button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+.zone-row { cursor: pointer; }
+#zoneSwitch {
+  appearance: none;
+  margin: 0;
+  padding: 3px;
+  flex: 0 0 48px;
+  height: 29px;
+  border-radius: 18px;
+  background: var(--muted);
+  cursor: pointer;
+}
+#zoneSwitch::before { content: ""; display: block; width: 23px; height: 23px; background: white; border-radius: 50%; }
+#zoneSwitch:checked { background: var(--accent); }
+#zoneSwitch:checked::before { transform: translateX(19px); background: var(--on-accent); }
+.device-hint { margin: 12px 4px; font-size: 13px; }
 
 .bottom-nav {
   display: grid;
@@ -1612,7 +1638,7 @@ details[open] .person-name::after {
   display: none;
 }
 
-.focus-mode {
+.focus-mode, #typeSample {
   --reader-bg: #292d37;
   --reader-ink: #f0eee8;
   --reader-muted: #a6a8a2;
@@ -1620,7 +1646,7 @@ details[open] .person-name::after {
   --reader-line: rgba(240, 238, 232, 0.12);
 }
 
-.focus-mode.reader-theme-black {
+.focus-mode.reader-theme-black, .reader-theme-black #typeSample {
   --reader-bg: #050505;
   --reader-ink: #dfdfd8;
   --reader-muted: #81817a;
@@ -1628,7 +1654,7 @@ details[open] .person-name::after {
   --reader-line: rgba(223, 223, 216, 0.12);
 }
 
-.focus-mode.reader-theme-sepia {
+.focus-mode.reader-theme-sepia, .reader-theme-sepia #typeSample {
   --reader-bg: #efe2c8;
   --reader-ink: #2d2418;
   --reader-muted: #7a6c59;

@@ -10,6 +10,15 @@ const SCREEN_META = {
   uk: {
     screenHome: "Додому",
     allTitles: "Усі книжки",
+    thisWeek: "Цей тиждень",
+    daysRead: "Днів читання",
+    readingNow: "Зараз читаю",
+    dayDone: "Сьогодні день зараховано",
+    dayPending: "Почитай сьогодні, щоб зарахувати день",
+    typeSample: "За вікном стихав дощ. Час відкрити книжку.",
+    zonesTitle: "Показувати зони гортання",
+    deviceHint: "Параметри читання зберігаються на цьому пристрої.",
+    localActivity: "Тут з’являться твої дні читання.",
     librarySearch: "Назва або автор",
     noMatches: "Книжок не знайдено",
     bookLength: "{count} фрагм.",
@@ -85,7 +94,7 @@ const SCREEN_META = {
     bonusCharacters: "Персонажі",
     exitClassicReadMode: "Вийти з читання",
     saveAndExit: "Зберегти й вийти",
-    streakLabel: "Мʼяка серія",
+    streakLabel: "Днів поспіль",
     streakZero: "0 днів",
     streakOne: "1 день",
     streakHint: "Повернення важливіше за ідеальну серію.",
@@ -166,6 +175,15 @@ const SCREEN_META = {
   ru: {
     screenHome: "Домой",
     allTitles: "Все книги",
+    thisWeek: "Эта неделя",
+    daysRead: "Дней чтения",
+    readingNow: "Сейчас читаю",
+    dayDone: "Сегодняшний день засчитан",
+    dayPending: "Почитай сегодня, чтобы засчитать день",
+    typeSample: "За окном стихал дождь. Пора открыть книгу.",
+    zonesTitle: "Показывать зоны перелистывания",
+    deviceHint: "Настройки чтения сохраняются на этом устройстве.",
+    localActivity: "Здесь появятся твои дни чтения.",
     librarySearch: "Название или автор",
     noMatches: "Книг не найдено",
     bookLength: "{count} фрагм.",
@@ -366,10 +384,6 @@ const state = {
   isUploading: false,
   isEditingBook: false,
   activity: [],
-  stats: {
-    sessions: 0,
-    savedChunks: 0,
-  },
 };
 
 const els = {
@@ -453,7 +467,7 @@ const els = {
   streakToastText: document.querySelector("#streakToastText"),
   weekStreak: document.querySelector("#weekStreak"),
   sessionsValue: document.querySelector("#sessionsValue"),
-  chunksValue: document.querySelector("#chunksValue"),
+  daysValue: document.querySelector("#daysValue"),
   activityList: document.querySelector("#activityList"),
   telegramUserInfo: document.querySelector("#telegramUserInfo"),
   navItems: document.querySelectorAll(".nav-item"),
@@ -671,7 +685,12 @@ function navigate(screen) {
   state.screen = screen;
   if (screen === "home") renderHome();
   if (screen === "library") renderLibrary();
-  els.topEyebrow.hidden = screen === "reader" || screen === "library";
+  if (screen === "progress") {
+    renderProgress();
+    loadStreak();
+  }
+  if (screen === "settings") renderSettings();
+  els.topEyebrow.hidden = screen !== "home";
   const meta = SCREEN_META[screen];
   els.screenTitle.textContent = state.screen === "home" && state.displayName
     ? t("greeting", { name: state.displayName.split(" ")[0] })
@@ -1469,7 +1488,6 @@ async function saveProgress() {
     }),
   });
 
-  state.stats.savedChunks += 1;
   addActivity("savedPlace", { title: formatBookTitle(state.activeBook.title), chunk: state.currentChunkIndex + 1 });
   renderProgress();
 
@@ -1499,7 +1517,6 @@ async function startSession(minutes = 3) {
     }),
   });
   state.activeSessionId = session.id;
-  state.stats.sessions += 1;
   await loadStreak({ celebrate: true });
   addActivity("sessionStarted", { minutes });
   navigate("reader");
@@ -1939,18 +1956,31 @@ function showUploadedBook(book) {
 }
 
 function renderProgress() {
-  const streakDays = state.streakStatus?.streak_days || state.currentUser?.gentle_streak_days || 0;
-  els.streakValue.textContent = streakDays === 1 ? t("streakOne") : streakDays ? t("streakDays", { count: streakDays }) : t("streakZero");
-  els.sessionsValue.textContent = String(state.stats.sessions);
-  els.chunksValue.textContent = String(Math.max(state.currentChunkIndex + (state.activeBook ? 1 : 0), state.stats.savedChunks));
+  const status = state.streakStatus;
+  els.streakValue.textContent = status?.streak_days ?? "—";
+  els.sessionsValue.textContent = status?.sessions ?? "—";
+  els.daysValue.textContent = status?.reading_days ?? "—";
   renderWeekStreak();
+  const book = state.activeBook;
+  document.querySelector("#progressShelf").hidden = !book;
+  if (book) {
+    const copy = recapNode("span", "book-copy");
+    const current = state.currentChunkIndex + 1;
+    const track = recapNode("span", "progress-track");
+    const fill = recapNode("span", "");
+    fill.style.width = Math.min(100, 100 * current / Math.max(1, state.totalChunks)) + "%";
+    track.append(fill);
+    copy.append(recapNode("strong", "book-title", formatBookTitle(book.title)), track,
+      recapNode("span", "book-detail", t("continueMeta", { current, total: state.totalChunks })));
+    document.querySelector("#progressBook").replaceChildren(makeCover(book), copy);
+  }
 
   els.activityList.innerHTML = "";
   const activity = state.activity.slice(0, 5);
-  if (!activity.length) {
+  if (!activity.length && !status?.recent_dates?.length) {
     const empty = document.createElement("div");
     empty.className = "activity-item";
-    empty.textContent = t("activityEmpty");
+    empty.textContent = t("localActivity");
     els.activityList.append(empty);
     return;
   }
@@ -1960,30 +1990,58 @@ function renderProgress() {
     item.textContent = t(key, params);
     els.activityList.append(item);
   });
+  const dateFormat = new Intl.DateTimeFormat(state.language, { day: "numeric", month: "long", timeZone: "UTC" });
+  for (const date of (status?.recent_dates || []).slice(0, 5 - activity.length)) {
+    const item = recapNode("div", "activity-item day-entry");
+    const stamp = recapNode("time", "", dateFormat.format(new Date(date)));
+    stamp.dateTime = date;
+    item.append(recapNode("span", "", "✓  " + t("streakDone")), stamp);
+    els.activityList.append(item);
+  }
 }
 
 function renderWeekStreak() {
   const labels = t("weekDays");
-  const today = new Date();
-  const mondayBasedDay = (today.getDay() + 6) % 7;
-  els.weekStreak.innerHTML = "";
+  const status = state.streakStatus;
+  const today = new Date(status?.today || Date.now());
+  const mondayBasedDay = (today.getUTCDay() + 6) % 7;
+  const dates = new Set(status?.week_dates || []);
+  document.querySelector("#weekCount").textContent = status ? dates.size + " / 7" : "—";
+  document.querySelector("#dayStatus").textContent = status ? t(status.completed_today ? "dayDone" : "dayPending") : "";
+  els.weekStreak.replaceChildren();
   labels.forEach((label, index) => {
-    const item = document.createElement("span");
-    item.className = "week-streak-day";
+    const day = new Date(today);
+    day.setUTCDate(today.getUTCDate() + index - mondayBasedDay);
+    const done = dates.has(day.toISOString().slice(0, 10));
+    const item = recapNode("div", "week-streak-day", label);
     item.classList.toggle("today", index === mondayBasedDay);
-    item.classList.toggle("done", Boolean(state.streakStatus?.completed_today) && index === mondayBasedDay);
-    item.textContent = label;
+    item.classList.toggle("done", done);
+    item.append(recapNode("span", "", done ? "✓" : String(day.getUTCDate())));
     els.weekStreak.append(item);
   });
 }
 
 function renderSettings() {
-  if (!tg?.initDataUnsafe?.user) {
-    els.telegramUserInfo.textContent = t("localReader");
-    return;
-  }
-  const user = tg.initDataUnsafe.user;
-  els.telegramUserInfo.textContent = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || `ID ${user.id}`;
+  const name = state.displayName || t("localReader");
+  els.telegramUserInfo.textContent = name;
+  document.querySelector("#profileInitial").textContent = name.slice(0, 1).toUpperCase();
+  const { fontStep, theme, showZones } = state.readerSettings;
+  document.querySelector("#smaller").disabled = fontStep <= -2;
+  document.querySelector("#larger").disabled = fontStep >= 3;
+  document.querySelector("#smaller").setAttribute("aria-label", t("readerFontDown"));
+  document.querySelector("#larger").setAttribute("aria-label", t("readerFontUp"));
+  document.querySelector("#zoneSwitch").checked = showZones;
+  document.querySelectorAll("[data-paper]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.paper === theme));
+  });
+}
+
+function setReadingPreference(key, value) {
+  state.readerSettings[key] = value;
+  applyReaderSettings();
+  saveReaderSettings();
+  resetReaderPages();
+  renderSettings();
 }
 
 function formatBookTitle(title) {
@@ -2087,6 +2145,12 @@ async function saveLanguage(language) {
 }
 
 function bindEvents() {
+  document.querySelector("#smaller").onclick = () => setReadingPreference("fontStep", state.readerSettings.fontStep - 1);
+  document.querySelector("#larger").onclick = () => setReadingPreference("fontStep", state.readerSettings.fontStep + 1);
+  document.querySelector("#zoneSwitch").onchange = (event) => setReadingPreference("showZones", event.target.checked);
+  document.querySelectorAll("[data-paper]").forEach((button) => {
+    button.onclick = () => setReadingPreference("theme", button.dataset.paper);
+  });
   els.librarySearch.addEventListener("input", renderLibrary);
   els.addToggle.addEventListener("click", () => toggleImport(els.importPanel.classList.contains("hidden")));
   document.querySelector("#firstBook").addEventListener("click", () => toggleImport(true));
